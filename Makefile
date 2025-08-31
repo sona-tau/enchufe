@@ -1,13 +1,16 @@
 LIB=src/lib/log.c src/lib/enchufe.c
 CFLAGS=-g -lpthread
 
-.build/server:
+.build:
+	mkdir .build
+
+.build/server: .build
 	gcc $(CFLAGS) -o .build/server src/server.c $(LIB)
 
 run-server: .build/server
 	./.build/server
 
-.build/client:
+.build/client: .build
 	gcc $(CFLAGS) -o .build/client src/client.c $(LIB)
 
 run-client: .build/client
