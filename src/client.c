@@ -1,48 +1,43 @@
-#include "log.h"
-#include "socket.h"
-#include "utils.h"
 #include <stdio.h>
 #include <unistd.h>
-#include <arpa/inet.h>
-
+#include "lib/enchufe.h"
+#include "lib/log.h"
+#define BUF_LEN 0x100
 
 int main() {
-	int sock = socket(PF_INET, SOCK_STREAM, 0);
-	try (sock);
-	log_info("Created socket.");
-
-	struct sockaddr_in server_addr = {
-		.sin_family = AF_INET,
-		.sin_port = htons(42069),
+	EnchufeFD fd = enchufa();
+	Receptaculo rec = receptaculo((IPv4){127,0,0,1}, 42069);
+	Enchufe enchufe = {
+		.fd = fd,
+		.addr = rec.addr,
+		.addrlen = rec.addrlen,
 	};
+	log_info("Got socket: %d\n", enchufe.fd);
 
-	try (inet_pton(AF_INET, "100.96.176.98", &server_addr.sin_addr));
+	log_info("Connecting to socket.\n");
+	conecta(enchufe);
 
+	char in_buf[BUF_LEN] = {0};
+	char out_buf[BUF_LEN] = {0};
 
-	try (connect(sock, (const struct sockaddr*)&server_addr, sizeof(server_addr)));
-	log_info("Connected socket to server.");
-
-	/*
-	 * Time to write :3
-	 */
-	char buf[0x1000] = {0};
-	char msg[0x100] = {0};
-
-	try (read(sock, buf, 0x1000 - 1));
-	printf("[INFO]: Received a message.\n%s\n", buf);
+	log_info("Reading from socket.\n");
+	recibe(enchufe, in_buf, BUF_LEN - 1);
+	log_info("Received a message: %s", in_buf);
+	memset(in_buf, 0, BUF_LEN);
 
 	while (1) {
-		printf("[INFO]: Sending message:\n>\t");
-		fgets(msg, 0x100 - 1, stdin);
-		msg[strlen(msg) - 1] = '\0';
-		send(sock, msg, strlen(msg), 0);
+		log_info("Sending message: ");
 
-		size_t len = read(sock, buf, 0x1000 - 1);
-		try (len);
-		buf[len] = '\0';
-		printf("[INFO]: Received a message:\n>\t%s\n", buf);
+		char *rec = fgets(out_buf, BUF_LEN - 1, stdin);
+		if (rec == NULL) try(-1);
+		zumba(enchufe, out_buf);
+		memset(out_buf, 0, BUF_LEN);
+
+		recibe(enchufe, in_buf, BUF_LEN - 1);
+		log_info("Received a message: %s", in_buf);
+		memset(in_buf, 0, BUF_LEN);
 	}
 
-	close(sock);
+	desenchufa(enchufe);
 	return 0;
 }

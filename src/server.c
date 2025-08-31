@@ -1,50 +1,49 @@
-#include "log.h"
-#include "socket.h"
-#include "utils.h"
-#include <unistd.h>
+#include "lib/log.h"
+#include "lib/enchufe.h"
+#include <pthread.h>
+#define BUF_LEN 0x100
+#define THREAD_COUNT 5
+
+void* echo(void* args) {
+	 if (args != NULL) {
+		Enchufe enchufe = *(Enchufe*)args;
+		Enchufe cliente = acepta(enchufe);
+		log_info("Accepted client: %d\n", cliente.fd);
+
+		char msg[] = "[ECHO]: You have succesfully connected to the echo server.\n";
+		log_info("Sending message: %s", msg);
+		zumba(cliente, msg);
+
+		char buf[BUF_LEN] = {0};
+		while (1) {
+			recibe(cliente, buf, BUF_LEN - 1);
+			log_info("Read message: %s", buf);
+			log_info("Sending message: %s", buf);
+			zumba(cliente, buf);
+			memset(buf, '\0', sizeof(buf));
+		}
+
+		desenchufa(cliente);
+	}
+	return NULL;
+}
 
 
 int main() {
-	int sock = socket(PF_INET, SOCK_STREAM, 0);
+	EnchufeFD fd = enchufa();
+	log_info("Socket's file descriptor is: %d\n", fd);
 
-	struct sockaddr_in name = {
-		.sin_family = AF_INET,
-		.sin_addr.s_addr = htonl(INADDR_LOOPBACK),
-		.sin_port = htons(42069),
-	};
-	socklen_t addrlen = sizeof(name);
+	Enchufe enchufe = amarra(fd, (IPv4){127,0,0,1}, 42069);
 
-	try (bind(sock, (const struct sockaddr*)&name, sizeof(name)));
+	escucha(enchufe, 5);
+	log_info("Listening for a client to connect.\n");
 
-	try (listen(sock, 3));
-	log_info("Listening on socket.");
+	pthread_t threads[THREAD_COUNT];
+	for (size_t i = 0; i < THREAD_COUNT; ++i)
+		pthread_create(&threads[i], NULL, echo, (void*)&enchufe);
+	for (size_t i = 0; i < THREAD_COUNT; ++i)
+		pthread_join(threads[i], NULL);
 
-	int client = accept(sock, (struct sockaddr*)&name, &addrlen);
-	log_info("Accepted client connection.");
-
-	if (client == -1) {
-		fprintf(stderr, "[ERROR]: Client connection: %s\n", strerror(errno));
-		return 1;
-	}
-
-	char msg[] = "[ECHO]: You have succesfully connected to the echo server.\n";
-	send(client, msg, strlen(msg), 0);
-
-	/*
-	 * Time to read :3
-	 */
-	char buf[0x100] = {0};
-	while (1) {
-		try (read(client, buf, 0x100 - 1));
-		if (buf[0] == 'q' && strlen(buf) == 1) break;
-		send(client, buf, strlen(buf), 0);
-		size_t len = strlen(buf);
-		for (size_t i = 0; i < len; ++i) buf[i] = '\0';
-	}
-
-
-
-	close(client);
-	close(sock);
+	desenchufa(enchufe);
 	return 0;
 }

@@ -1,8 +1,8 @@
-LIB=src/socket.c src/log.c
-CFLAGS=-g
+LIB=src/lib/log.c src/lib/enchufe.c
+CFLAGS=-g -lpthread
 
 .build/server:
-	gcc $(GFLAGS) -o .build/server src/server.c $(LIB)
+	gcc $(CFLAGS) -o .build/server src/server.c $(LIB)
 
 run-server: .build/server
 	./.build/server
