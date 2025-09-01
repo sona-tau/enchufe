@@ -1,37 +1,49 @@
 #include "enchufe.h"
-#include <unistd.h>
-#include <stdint.h>
+#include <unistd.h> // read, close and other POSIX functions
 #include <sys/socket.h> // all the socket functions
 #include <netinet/in.h> // sockaddr_in
 #include <arpa/inet.h> // inet_pton
 
-
-
-EnchufeFD enchufa() {
-	int sockfd = socket(PF_INET, SOCK_STREAM, 0);
-	try (sockfd);
-	return sockfd;
+FD nuevo() {
+	FD fd = socket(PF_INET, SOCK_STREAM, 0);
+	try (fd);
+	return fd;
 }
 
-Enchufe amarra(EnchufeFD fd, IPv4 ip, uint16_t port) {
+Receptaculo receptaculo(IPv4 ip, Port port) {
 	struct sockaddr_in name = {
 		.sin_family = AF_INET,
 		.sin_addr = ip.ip,
-		.sin_port = htons(port),
+		.sin_port = port,
 	};
-
-	Enchufe enchufe = {
-		.fd = fd,
+	return (Receptaculo){
 		.addr = name,
 		.addrlen = sizeof(name),
 	};
+}
 
+Enchufe aplasta(FD fd, Receptaculo rec) {
+	return (Enchufe){
+		.fd = fd,
+		.addr = rec.addr,
+		.addrlen = rec.addrlen,
+	};
+}
+
+void conecta(Enchufe enchufe) {
+	try (connect(enchufe.fd, (const struct sockaddr*)&enchufe.addr, enchufe.addrlen));
+}
+
+void amarra(Enchufe enchufe) {
 	try (bind(enchufe.fd, (struct sockaddr*)&enchufe.addr, enchufe.addrlen));
-	return enchufe;
+}
+
+void escucha(Enchufe enchufe, size_t len) {
+	listen(enchufe.fd, len);
 }
 
 Enchufe acepta(Enchufe enchufe) {
-	EnchufeFD fd = accept(enchufe.fd, (struct sockaddr*)&enchufe.addr, &enchufe.addrlen);
+	FD fd = accept(enchufe.fd, (struct sockaddr*)&enchufe.addr, &enchufe.addrlen);
 	try (fd);
 	return (Enchufe){
 		.fd = fd,
@@ -40,34 +52,21 @@ Enchufe acepta(Enchufe enchufe) {
 	};
 }
 
-void zumba(Enchufe enchufe, const char* msg) {
-	send(enchufe.fd, msg, strlen(msg), 0);
+void zumba(Enchufe enchufe, Buffer buf) {
+	try (write(enchufe.fd, buf.buf, buf.len));
 }
 
-void escucha(Enchufe enchufe, size_t len) {
-	listen(enchufe.fd, len);
+void recibe(Enchufe enchufe, Buffer buf) {
+	try (read(enchufe.fd, buf.buf, buf.len));
 }
 
 void desenchufa(Enchufe enchufe) {
 	close(enchufe.fd);
 }
 
-void recibe(Enchufe enchufe, char* buf, size_t nbytes) {
-	try (read(enchufe.fd, buf, nbytes));
-}
-
-void conecta(Enchufe enchufe) {
-	try (connect(enchufe.fd, (const struct sockaddr*)&enchufe.addr, enchufe.addrlen));
-}
-
-Receptaculo receptaculo(IPv4 ip, uint16_t port) {
-	struct sockaddr_in name = {
-		.sin_family = AF_INET,
-		.sin_addr = ip.ip,
-		.sin_port = htons(port),
-	};
-	return (Receptaculo){
-		.addr = name,
-		.addrlen = sizeof(name),
+Buffer atob(const char* str) {
+	return (Buffer){
+		.buf = (Byte*)str,
+		.len = strlen(str),
 	};
 }

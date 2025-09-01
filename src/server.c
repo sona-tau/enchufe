@@ -10,17 +10,22 @@ void* echo(void* args) {
 		Enchufe cliente = acepta(enchufe);
 		log_info("Accepted client: %d\n", cliente.fd);
 
-		char msg[] = "[ECHO]: You have succesfully connected to the echo server.\n";
+		Buffer msg = atob("[ECHO]: You have succesfully connected to the echo server.\n");
 		log_info("Sending message: %s", msg);
 		zumba(cliente, msg);
 
-		char buf[BUF_LEN] = {0};
+		char* data[BUF_LEN];
+		Buffer buf = {
+			.buf = (Byte*)data,
+			.len = BUF_LEN,
+		};
+
 		while (1) {
-			recibe(cliente, buf, BUF_LEN - 1);
-			log_info("Read message: %s", buf);
-			log_info("Sending message: %s", buf);
+			recibe(cliente, buf);
+			log_info("Read message: %s", buf.buf);
+			log_info("Sending message: %s", buf.buf);
 			zumba(cliente, buf);
-			memset(buf, '\0', sizeof(buf));
+			memset(buf.buf, 0, buf.len);
 		}
 
 		desenchufa(cliente);
@@ -30,11 +35,11 @@ void* echo(void* args) {
 
 
 int main() {
-	EnchufeFD fd = enchufa();
-	log_info("Socket's file descriptor is: %d\n", fd);
+	FD fd = nuevo();
+	Receptaculo rec = receptaculo((IPv4){127,0,0,1}, htons(42069));
+	Enchufe enchufe = aplasta(fd, rec);
 
-	Enchufe enchufe = amarra(fd, (IPv4){127,0,0,1}, 42069);
-
+	amarra(enchufe);
 	escucha(enchufe, 5);
 	log_info("Listening for a client to connect.\n");
 
