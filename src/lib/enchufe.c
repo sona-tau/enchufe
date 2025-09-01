@@ -4,30 +4,8 @@
 #include <netinet/in.h> // sockaddr_in
 #include <arpa/inet.h> // inet_pton
 
-FD nuevo() {
-	FD fd = socket(PF_INET, SOCK_STREAM, 0);
-	try (fd);
-	return fd;
-}
-
-Receptaculo receptaculo(IPv4 ip, Port port) {
-	struct sockaddr_in name = {
-		.sin_family = AF_INET,
-		.sin_addr = ip.ip,
-		.sin_port = port,
-	};
-	return (Receptaculo){
-		.addr = name,
-		.addrlen = sizeof(name),
-	};
-}
-
-Enchufe aplasta(FD fd, Receptaculo rec) {
-	return (Enchufe){
-		.fd = fd,
-		.addr = rec.addr,
-		.addrlen = rec.addrlen,
-	};
+Enchufe enchufa(IPv4 ip, Port port) {
+	return aplasta(nuevo(), receptaculo(ip, port));
 }
 
 void conecta(Enchufe enchufe) {

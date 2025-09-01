@@ -21,11 +21,12 @@ void* echo(void* args) {
 		};
 
 		while (1) {
+			memset(buf.buf, 0, buf.len);
+
 			recibe(cliente, buf);
 			log_info("Read message: %s", buf.buf);
 			log_info("Sending message: %s", buf.buf);
 			zumba(cliente, buf);
-			memset(buf.buf, 0, buf.len);
 		}
 
 		desenchufa(cliente);
@@ -35,9 +36,7 @@ void* echo(void* args) {
 
 
 int main() {
-	FD fd = nuevo();
-	Receptaculo rec = receptaculo((IPv4){127,0,0,1}, htons(42069));
-	Enchufe enchufe = aplasta(fd, rec);
+	Enchufe enchufe = enchufa((IPv4){127,0,0,1}, htons(42069));
 
 	amarra(enchufe);
 	escucha(enchufe, 5);

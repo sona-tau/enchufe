@@ -42,9 +42,35 @@ typedef struct {
 	socklen_t addrlen;
 } Receptaculo;
 
-FD nuevo();
-Receptaculo receptaculo(IPv4 ip, Port port);
-Enchufe aplasta(FD fd, Receptaculo rec);
+inline FD nuevo() {
+	FD fd = socket(PF_INET, SOCK_STREAM, 0);
+	try (fd);
+	return fd;
+}
+
+inline Receptaculo receptaculo(IPv4 ip, Port port) {
+	struct sockaddr_in name = {
+		.sin_family = AF_INET,
+		.sin_port = port,
+		.sin_addr = {
+			.s_addr = ip.ip,
+		},
+	};
+	return (Receptaculo){
+		.addr = name,
+		.addrlen = sizeof(name),
+	};
+}
+
+inline Enchufe aplasta(FD fd, Receptaculo rec) {
+	return (Enchufe){
+		.fd = fd,
+		.addr = rec.addr,
+		.addrlen = rec.addrlen,
+	};
+}
+
+Enchufe enchufa(IPv4 ip, Port port);
 void conecta(Enchufe enchufe);
 void amarra(Enchufe enchufe);
 void escucha(Enchufe enchufe, size_t len);

@@ -5,9 +5,7 @@
 #define BUF_LEN 0x100
 
 int main() {
-	FD fd = nuevo();
-	Receptaculo rec = receptaculo((IPv4){127,0,0,1}, htons(42069));
-	Enchufe enchufe = aplasta(fd, rec);
+	Enchufe enchufe = enchufa((IPv4){127,0,0,1}, htons(42069));
 	log_info("Connecting to socket.\n");
 	conecta(enchufe);
 
