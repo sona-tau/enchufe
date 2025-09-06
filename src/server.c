@@ -1,8 +1,72 @@
 #include "lib/log.h"
 #include "lib/enchufe.h"
 #include <pthread.h>
-#define BUF_LEN 0x100
+#include <stdbool.h>
+#include <string.h>
+#define BUF_LEN 0x1000
 #define THREAD_COUNT 5
+
+typedef struct {
+	char* buf;
+	size_t len;
+	size_t cap;
+} DynStr;
+
+void dynstr_append(DynStr* str, char ch) {
+	if (str != NULL) {
+		if (str->len == str->cap) {
+			str-> buf = realloc(str->buf, str->cap * 2);
+		}
+		str->buf[str->len] = ch;
+	} else {
+		try (-1);
+	}
+}
+
+DynStr atods(const char* ch) {
+	size_t l = strlen(ch);
+	return (DynStr){
+		.buf = (char*)ch,
+		.len = l,
+		.cap = l,
+	};
+}
+
+DynStr dynstr_init() {
+	DynStr ret = {
+		.buf = (char*)calloc(0xF0, sizeof(char)),
+		.len = 0,
+		.cap = 0xF0,
+	};
+	return ret;
+}
+
+char dynstr_at(DynStr str, size_t idx) {
+	return (char)str.buf[idx];
+}
+
+void dynstr_deinit(DynStr* str) {
+	if (str && str->buf) {
+		free(str->buf);
+		str->buf = NULL;
+	}
+}
+
+void dynstr_clear(DynStr* str) {
+	if (str != NULL) {
+		memset(str->buf, 0, str->len);
+	}
+}
+
+void buffer_clear(Buffer* buf) {
+	if (buf != NULL) {
+		memset(buf->buf, 0, buf->len);
+	}
+}
+
+bool dynstr_eq(DynStr a, DynStr b) {
+	return strcmp(a.buf, b.buf) == 0;
+}
 
 void* echo(void* args) {
 	 if (args != NULL) {
@@ -10,26 +74,31 @@ void* echo(void* args) {
 		Enchufe cliente = acepta(enchufe);
 		log_info("Accepted client: %d\n", cliente.fd);
 
-		Buffer msg = atob("[ECHO]: You have succesfully connected to the echo server.\n");
-		log_info("Sending message: %s", msg);
-		zumba(cliente, msg);
-
 		char* data[BUF_LEN];
 		Buffer buf = {
 			.buf = (Byte*)data,
 			.len = BUF_LEN,
 		};
+		buffer_clear(&buf);
+		int bytes_read = recibe(cliente, buf);
 
-		while (1) {
-			memset(buf.buf, 0, buf.len);
+		DynStr str = dynstr_init();
+		size_t i = 0;
+		for (; i < bytes_read; ++i) {
+			char ch = (char)buf.buf[i];
+			if (ch == ' ') {
+				++i;
+				break;
+			}
+			dynstr_append(&str, ch);
+		}
+		if (dynstr_eq(atods("GET"), str)) {
 
-			recibe(cliente, buf);
-			log_info("Read message: %s", buf.buf);
-			log_info("Sending message: %s", buf.buf);
-			zumba(cliente, buf);
+		} else {
 		}
 
 		desenchufa(cliente);
+		dynstr_deinit(&str);
 	}
 	return NULL;
 }

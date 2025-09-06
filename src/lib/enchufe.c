@@ -34,8 +34,10 @@ void zumba(Enchufe enchufe, Buffer buf) {
 	try (write(enchufe.fd, buf.buf, buf.len));
 }
 
-void recibe(Enchufe enchufe, Buffer buf) {
-	try (read(enchufe.fd, buf.buf, buf.len));
+size_t recibe(Enchufe enchufe, Buffer buf) {
+	int bytes_read = read(enchufe.fd, buf.buf, buf.len);
+	try (bytes_read);
+	return bytes_read;
 }
 
 void desenchufa(Enchufe enchufe) {

@@ -76,7 +76,7 @@ void amarra(Enchufe enchufe);
 void escucha(Enchufe enchufe, size_t len);
 Enchufe acepta(Enchufe enchufe);
 void zumba(Enchufe enchufe, Buffer in_buf);
-void recibe(Enchufe enchufe, Buffer out_buf);
+size_t recibe(Enchufe enchufe, Buffer out_buf);
 void desenchufa(Enchufe enchufe);
 
 #endif // ENCHUFE_H_ header
