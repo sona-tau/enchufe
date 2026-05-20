@@ -17,7 +17,7 @@ void amarra(Enchufe enchufe) {
 }
 
 void escucha(Enchufe enchufe, size_t len) {
-	listen(enchufe.fd, len);
+	listen(enchufe.fd, (int)len);
 }
 
 Enchufe acepta(Enchufe enchufe) {
@@ -35,16 +35,16 @@ void zumba(Enchufe enchufe, Buffer buf) {
 }
 
 size_t recibe(Enchufe enchufe, Buffer buf) {
-	int bytes_read = read(enchufe.fd, buf.buf, buf.len);
+	ssize_t bytes_read = read( enchufe.fd, buf.buf, buf.len);
 	try (bytes_read);
-	return bytes_read;
+	return (size_t)bytes_read;
 }
 
 void desenchufa(Enchufe enchufe) {
 	close(enchufe.fd);
 }
 
-Buffer atob(const char* str) {
+Buffer atob(Str str) {
 	return (Buffer){
 		.buf = (Byte*)str,
 		.len = strlen(str),
